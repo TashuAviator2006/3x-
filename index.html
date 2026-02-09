@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Crash Signal Time</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      padding: 20px;
+    }
+    button {
+      padding: 10px 15px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    input {
+      padding: 8px;
+      margin-top: 10px;
+      width: 100px;
+    }
+    .box {
+      border: 1px solid #444;
+      padding: 15px;
+      margin-top: 20px;
+    }
+    .signal {
+      color: #00ff88;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Crash High-Round Signal (3.00x+)</h2>
+
+<div class="box">
+  <button onclick="setNow()">Just Now</button>
+  <p>Start Time: <span id="nowTime">--:--:--</span></p>
+
+  <input type="number" step="0.01" id="odd" placeholder="Odd (3.0+)" />
+  <br>
+  <button onclick="saveRound()">Save Round</button>
+</div>
+
+<div class="box">
+  <h3>Last High Rounds</h3>
+  <ul id="roundList"></ul>
+</div>
+
+<div class="box">
+  <h3>Signal</h3>
+  <p id="signalText">Need 4 high rounds</p>
+</div>
+
+<script>
+let rounds = [];
+let currentTime = null;
+
+function setNow() {
+  const now = new Date();
+  currentTime = now;
+  document.getElementById("nowTime").innerText =
+    now.toLocaleTimeString();
+}
+
+function saveRound() {
+  const odd = parseFloat(document.getElementById("odd").value);
+
+  if (!currentTime) {
+    alert("Press Just Now first");
+    return;
+  }
+
+  if (odd < 3) {
+    alert("Only 3.00x+ allowed");
+    return;
+  }
+
+  rounds.push({
+    time: new Date(currentTime),
+    odd: odd
+  });
+
+  if (rounds.length > 4) {
+    rounds.shift();
+  }
+
+  renderRounds();
+
+  if (rounds.length === 4) {
+    generateSignal();
+  }
+}
+
+function renderRounds() {
+  const list = document.getElementById("roundList");
+  list.innerHTML = "";
+
+  rounds.forEach((r, i) => {
+    const li = document.createElement("li");
+    li.innerText =
+      `Round ${i + 1}: ${r.time.toLocaleTimeString()} | ${r.odd}x`;
+    list.appendChild(li);
+  });
+}
+
+function generateSignal() {
+  let gaps = [];
+
+  for (let i = 1; i < rounds.length; i++) {
+    let diff =
+      (rounds[i].time - rounds[i - 1].time) / 1000;
+    gaps.push(diff);
+  }
+
+  const avgGap =
+    gaps.reduce((a, b) => a + b, 0) / gaps.length;
+
+  const lastTime = rounds[3].time.getTime();
+  const signalTime = new Date(lastTime + avgGap * 1000);
+
+  const startWindow = new Date(signalTime.getTime() - 20000);
+  const endWindow = new Date(signalTime.getTime() + 20000);
+
+  document.getElementById("signalText").innerHTML = `
+    <div class="signal">
+      Exact Time: ${signalTime.toLocaleTimeString()}<br>
+      Window: ${startWindow.toLocaleTimeString()} - ${endWindow.toLocaleTimeString()}
+    </div>
+  `;
+}
+</script>
+
+</body>
+</html>
